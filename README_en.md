@@ -1,5 +1,13 @@
 **| English | [简体中文](README.md) | [日本語](README_jp.md) |**
 
+## Unofficial MuMu 4K support
+
+Modified on 14–17 December 2026 from [LmeSzinc/AzurLaneAutoScript](https://github.com/LmeSzinc/AzurLaneAutoScript) under the [GNU GPL v3](LICENSE). This version scales screenshots and touch coordinates for full-frame 16∶9 displays from 1280×720 to 3840×2160 and adjusts selected UI checks. A complete daily run remains unverified.
+
+Use a separate installation with upstream automatic updates disabled. Prefer MuMu IPC capture with ADB input. See the [setup and test notes in Chinese](doc/mumu-high-resolution.md). Check the applicable game rules before use. Automation may lead to account sanctions. The original upstream README follows.
+
+---
+
 # AzurLaneAutoScript
 
 Azur Lane bot with GUI (Supports CN, EN, JP, TW, able to support other servers), designed for 24/7 running scenes, can take over almost all Azur Lane gameplay. Azur Lane, as a mobile game, has entered the late stage of its life cycle. During the period from now to the server down, please reduce the time spent on the Azur Lane and leave everything to Alas.

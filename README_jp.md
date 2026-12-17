@@ -1,6 +1,16 @@
 **| [英語](README_en.md) | [中国語](README.md) | 日本語 |**
 
 
+## MuMu 4K 対応（非公式版）
+
+2026 年 12 月 14 日から 17 日にかけて [LmeSzinc/AzurLaneAutoScript](https://github.com/LmeSzinc/AzurLaneAutoScript) の画面縮小処理、タッチ座標変換、一部の画面認識を変更しました。ライセンスは [GNU GPL v3](LICENSE) です。
+
+1280×720 以上の 16∶9 横画面が対象です。別のフォルダーにインストールして上流版への自動更新を無効にし、MuMu IPC での画面取得と ADB 操作を推奨します。日課全体の動作は未検証です。[設定とテスト結果（中国語）](doc/mumu-high-resolution.md) をご覧ください。自動操作はアカウント制限の対象となる可能性があります。ゲームの利用規約をご確認ください。
+
+以下は上流版の説明です。
+
+---
+
 # AzurLaneAutoScript
 
 #### Discord [![](https://img.shields.io/discord/720789890354249748?logo=discord&logoColor=ffffff&color=4e4c97)](https://discord.gg/AQN6GeJ) QQグループ  ![](https://img.shields.io/badge/QQ%20Group-1087735381-4e4c97)

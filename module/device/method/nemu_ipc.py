@@ -17,6 +17,7 @@ from module.device.method.minitouch import insert_swipe, random_rectangle_point
 from module.device.method.pool import JobTimeout, WORKER_POOL
 from module.device.method.utils import RETRY_TRIES, retry_sleep
 from module.device.platform import Platform
+from module.device.resolution import scale_point
 from module.exception import RequestHumanTakeover
 from module.logger import logger
 
@@ -408,7 +409,8 @@ class NemuIpcImpl:
         Returns:
             int, int
         """
-        x, y = int(x), int(y)
+        # IPC reports its own buffer size, also when capture uses another backend.
+        x, y = scale_point(int(x), int(y), (self.width, self.height))
         x, y = self.height - y, x
         return x, y
 

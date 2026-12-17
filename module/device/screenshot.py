@@ -17,12 +17,13 @@ from module.device.method.ldopengl import LDOpenGL
 from module.device.method.nemu_ipc import NemuIpc
 from module.device.method.scrcpy import Scrcpy
 from module.device.method.wsa import WSA
+from module.device.resolution import REFERENCE_SIZE, android_display_sizes, supported_size
 from module.exception import RequestHumanTakeover, ScriptError
 from module.logger import logger
 
 
 class Screenshot(Adb, WSA, DroidCast, AScreenCap, Scrcpy, NemuIpc, LDOpenGL):
-    _screen_size_checked = False
+    _last_frame_size = None
     _screen_black_checked = False
     _minicap_uninstalled = False
     _screenshot_interval = Timer(0.1)
@@ -61,21 +62,20 @@ class Screenshot(Adb, WSA, DroidCast, AScreenCap, Scrcpy, NemuIpc, LDOpenGL):
                 method = self.screenshot_method_override
             else:
                 method = self.config.Emulator_ScreenshotMethod
-            method = self.screenshot_methods.get(method, self.screenshot_adb)
-            self.image = method()
+            capture = self.screenshot_methods.get(method, self.screenshot_adb)
+            self.image = self._handle_orientated_image(capture())
+            if not self.check_screen_size(method):
+                continue
 
             if self.config.Emulator_ScreenshotDedithering:
                 # This will take 40-60ms
                 cv2.fastNlMeansDenoising(self.image, self.image, h=17, templateWindowSize=1, searchWindowSize=2)
-            self.image = self._handle_orientated_image(self.image)
 
             if self.config.Error_SaveError:
                 self.screenshot_deque.append({'time': datetime.now(), 'image': self.image})
 
-            if self.check_screen_size() and self.check_screen_black():
+            if self.check_screen_black():
                 break
-            else:
-                continue
 
         return self.image
 
@@ -91,11 +91,12 @@ class Screenshot(Adb, WSA, DroidCast, AScreenCap, Scrcpy, NemuIpc, LDOpenGL):
         Returns:
             np.ndarray:
         """
-        width, height = image_size(self.image)
-        if width == 1280 and height == 720:
+        width, height = image_size(image)
+        # ADB already returns landscape pixels on a rotated MuMu tablet.
+        if supported_size(width, height):
             return image
 
-        # Rotate screenshots only when they're not 1280x720
+        # Some capture methods return the physical portrait buffer.
         if self.orientation == 0:
             pass
         elif self.orientation == 1:
@@ -202,43 +203,50 @@ class Screenshot(Adb, WSA, DroidCast, AScreenCap, Scrcpy, NemuIpc, LDOpenGL):
             file = f'{int(time.time() * 1000)}.png'
         save_image(self.image, file)
 
-    def check_screen_size(self):
-        """
-        Screen size must be 1280x720.
-        Take a screenshot before call.
-        """
-        if self._screen_size_checked:
+    def check_screen_size(self, method=None):
+        """Validate every frame and normalize before OCR, error history and matching."""
+        width, height = image_size(self.image)
+        if supported_size(height, width):
+            self.get_orientation()
+            self.image = self._handle_orientated_image(self.image)
+            width, height = image_size(self.image)
+
+        size = width, height
+        if self._last_frame_size != size:
+            logger.attr('Screen_size', f'{width}x{height}')
+            self._last_frame_size = size
+
+        if supported_size(width, height):
+            if method == 'nemu_ipc' or self.config.Emulator_ControlMethod == 'nemu_ipc':
+                # MuMu captures the physical framebuffer even when Android renders
+                # at a different resolution. Overrides can change between frames.
+                physical, logical = android_display_sizes(self.adb_shell(['wm', 'size']))
+                if not logical or not supported_size(*logical):
+                    logger.critical(f'Invalid Android display size for MuMu IPC: {logical}')
+                    raise RequestHumanTakeover
+                if logical != self.display_size:
+                    logger.attr('Android_display', f'{logical[0]}x{logical[1]}')
+                self.display_size = logical
+                mismatch = physical != logical or (method == 'nemu_ipc' and size != logical)
+                if mismatch and not self._ipc_input_mismatch and self.config.Emulator_ControlMethod == 'nemu_ipc':
+                    logger.warning('MuMu IPC and Android display sizes differ, using ADB for input')
+                self._ipc_input_mismatch = mismatch
+            elif method != 'scrcpy':
+                self.display_size = size
+            if size != REFERENCE_SIZE:
+                self.image = cv2.resize(self.image, REFERENCE_SIZE, interpolation=cv2.INTER_AREA)
             return True
 
-        orientated = False
-        for _ in range(2):
-            # Check screen size
-            width, height = image_size(self.image)
-            logger.attr('Screen_size', f'{width}x{height}')
-            if width == 1280 and height == 720:
-                self._screen_size_checked = True
-                return True
-            elif not orientated and (width == 720 and height == 1280):
-                logger.info('Received orientated screenshot, handling')
-                self.get_orientation()
-                self.image = self._handle_orientated_image(self.image)
-                orientated = True
-                width, height = image_size(self.image)
-                if width == 720 and height == 1280:
-                    logger.info('Unable to handle orientated screenshot, continue for now')
-                    return True
-                else:
-                    continue
-            elif self.config.Emulator_Serial == 'wsa-0':
-                self.display_resize_wsa(0)
-                return False
-            elif hasattr(self, 'app_is_running') and not self.app_is_running():
-                logger.warning('Received orientated screenshot, game not running')
-                return True
-            else:
-                logger.critical(f'Resolution not supported: {width}x{height}')
-                logger.critical('Please set emulator resolution to 1280x720')
-                raise RequestHumanTakeover
+        if self.config.Emulator_Serial == 'wsa-0':
+            self.display_resize_wsa(0)
+            return False
+        if hasattr(self, 'app_is_running') and not self.app_is_running():
+            logger.warning('Received unexpected screenshot size, game not running')
+            return True
+
+        logger.critical(f'Resolution not supported: {width}x{height}')
+        logger.critical('Use a landscape 16:9 emulator resolution of 1280x720 or higher')
+        raise RequestHumanTakeover
 
     def check_screen_black(self):
         if self._screen_black_checked:

@@ -1,5 +1,15 @@
 **| [English](README_en.md) | 简体中文 | [日本語](README_jp.md) |**
 
+## MuMu 4K 支持（非官方修改版）
+
+对 [LmeSzinc/AzurLaneAutoScript](https://github.com/LmeSzinc/AzurLaneAutoScript) 的修改日期为 2026 年 12 月 14 日至 17 日。修改后的 ALAS 源码沿用 [GNU GPL v3](LICENSE)。修改涉及截图缩放、触控坐标换算和部分界面识别。
+
+**[先读 4K 配置与测试说明](doc/mumu-high-resolution.md)**。适用于 1280×720 及以上的 16∶9 横屏画面。推荐 MuMu IPC 截图和 ADB 控制。请独立安装并关闭上游自动更新。普通 1-4 已完成整轮验证，完整日常仍待复测。
+
+请遵守游戏及平台规则。自动化可能导致账号处罚。下方为上游原始介绍，安装链接指向上游。
+
+---
+
 # AzurLaneAutoScript
 
 #### Discord [![](https://img.shields.io/discord/720789890354249748?logo=discord&logoColor=ffffff&color=4e4c97)](https://discord.gg/AQN6GeJ) QQ群  ![](https://img.shields.io/badge/QQ%20Group-1087735381-4e4c97)

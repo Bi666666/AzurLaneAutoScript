@@ -226,7 +226,7 @@ class DroidCast(Uiautomator2):
     @retry
     def screenshot_droidcast_raw(self):
         self.config.DROIDCAST_VERSION = 'DroidCast_raw'
-        shape = (720, 1280)
+        shape = self.display_size[::-1]
         if self.is_mumu_over_version_356:
             if not self.droidcast_width or not self.droidcast_height:
                 self._droidcast_update_resolution()
@@ -236,7 +236,11 @@ class DroidCast(Uiautomator2):
         rotate = self.is_mumu_over_version_356 and self.orientation == 1
 
         image = self.droidcast_session.get(self.droidcast_raw_url(), timeout=3).content
-        # DroidCast_raw returns a RGB565 bitmap
+        # RGB565 carries no header. With a fixed capture method there may
+        # have been no benchmark to populate the native display size yet.
+        if not self.is_mumu_over_version_356 and len(image) != shape[0] * shape[1] * 2:
+            self.resolution_check_uiautomator2()
+            shape = self.display_size[::-1]
 
         try:
             arr = np.frombuffer(image, dtype=np.uint16)

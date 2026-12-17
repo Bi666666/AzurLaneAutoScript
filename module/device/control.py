@@ -7,6 +7,8 @@ from module.device.method.maatouch import MaaTouch
 from module.device.method.minitouch import Minitouch
 from module.device.method.nemu_ipc import NemuIpc
 from module.device.method.scrcpy import Scrcpy
+from module.device.method.utils import HierarchyButton
+from module.device.resolution import REFERENCE_SIZE
 from module.logger import logger
 
 
@@ -40,8 +42,11 @@ class Control(Hermit, Minitouch, Scrcpy, MaaTouch, NemuIpc):
         logger.info(
             'Click %s @ %s' % (point2str(x, y), button)
         )
+        # Android accessibility bounds are already in display pixels.
+        if isinstance(button, HierarchyButton) and self.display_size != REFERENCE_SIZE:
+            return self.click_adb_native(x, y)
         method = self.click_methods.get(
-            self.config.Emulator_ControlMethod,
+            self.control_method,
             self.click_adb
         )
         method(x, y)
@@ -71,7 +76,7 @@ class Control(Hermit, Minitouch, Scrcpy, MaaTouch, NemuIpc):
         logger.info(
             'Click %s @ %s, %s' % (point2str(x, y), button, duration)
         )
-        method = self.config.Emulator_ControlMethod
+        method = self.control_method
         if method == 'minitouch':
             self.long_click_minitouch(x, y, duration)
         elif method == 'uiautomator2':
@@ -89,7 +94,7 @@ class Control(Hermit, Minitouch, Scrcpy, MaaTouch, NemuIpc):
         self.handle_control_check(name)
         p1, p2 = ensure_int(p1, p2)
         duration = ensure_time(duration)
-        method = self.config.Emulator_ControlMethod
+        method = self.control_method
         if method == 'uiautomator2':
             logger.info('Swipe %s -> %s, %s' % (point2str(*p1), point2str(*p2), duration))
         elif method in ['minitouch', 'MaaTouch', 'scrcpy', 'nemu_ipc']:
@@ -154,7 +159,7 @@ class Control(Hermit, Minitouch, Scrcpy, MaaTouch, NemuIpc):
         logger.info(
             'Drag %s -> %s' % (point2str(*p1), point2str(*p2))
         )
-        method = self.config.Emulator_ControlMethod
+        method = self.control_method
         if method == 'minitouch':
             self.drag_minitouch(p1, p2, point_random=point_random, hold_duration=hold_duration)
         elif method == 'uiautomator2':

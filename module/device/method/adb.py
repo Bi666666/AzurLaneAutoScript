@@ -239,8 +239,11 @@ class Adb(Connection):
 
         return load_screencap(data)
 
-    @retry
     def click_adb(self, x, y):
+        self.click_adb_native(*self.display_point(x, y))
+
+    @retry
+    def click_adb_native(self, x, y):
         start = time.time()
         self.adb_shell(['input', 'tap', x, y])
         if time.time() - start <= 0.05:
@@ -249,7 +252,7 @@ class Adb(Connection):
     @retry
     def swipe_adb(self, p1, p2, duration=0.1):
         duration = int(duration * 1000)
-        self.adb_shell(['input', 'swipe', *p1, *p2, duration])
+        self.adb_shell(['input', 'swipe', *self.display_point(*p1), *self.display_point(*p2), duration])
 
     @retry
     def app_current_adb(self):

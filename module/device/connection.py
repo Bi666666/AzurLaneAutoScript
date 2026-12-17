@@ -23,6 +23,7 @@ from module.device.method.remove_warning import remove_shell_warning
 from module.device.method.utils import (PackageNotInstalled, RETRY_TRIES, get_serial_pair, handle_adb_error,
                                         handle_unknown_host_service, possible_reasons, random_port, recv_all,
                                         retry_sleep)
+from module.device.resolution import REFERENCE_SIZE, scale_point
 from module.exception import EmulatorNotRunningError, RequestHumanTakeover
 from module.logger import logger
 from module.map.map_grids import SelectedGrids
@@ -108,6 +109,20 @@ class AdbDeviceWithStatus(AdbDevice):
 
 
 class Connection(ConnectionAttr):
+    # Native Android display, distinct from a possibly downscaled video stream.
+    display_size = REFERENCE_SIZE
+    _ipc_input_mismatch = False
+
+    @property
+    def control_method(self):
+        method = self.config.Emulator_ControlMethod
+        if method == 'nemu_ipc' and self._ipc_input_mismatch:
+            return 'ADB'
+        return method
+
+    def display_point(self, x, y):
+        return scale_point(x, y, self.display_size)
+
     def __init__(self, config):
         """
         Args:

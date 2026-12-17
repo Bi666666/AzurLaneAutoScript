@@ -173,6 +173,7 @@ class RewardDorm(UI):
     def _dorm_feed_long_tap(self, button, count):
         timeout = Timer(count // 5 + 5).start()
         x, y = random_rectangle_point(button.button)
+        x, y = self.device.display_point(x, y)
         self.device.u2.touch.down(x, y)
 
         while 1:
@@ -192,6 +193,8 @@ class RewardDorm(UI):
 
     @Config.when(DEVICE_CONTROL_METHOD='nemu_ipc')
     def _dorm_feed_long_tap(self, button, count):
+        if self.device.control_method == 'ADB':
+            return self.device.multi_click(button, count)
         timeout = Timer(count // 5 + 5).start()
         x, y = random_rectangle_point(button.button)
 

@@ -15,6 +15,7 @@ from module.config.server import DICT_PACKAGE_TO_ACTIVITY
 from module.device.connection import Connection
 from module.device.method.utils import (ImageTruncated, PackageNotInstalled, RETRY_TRIES, handle_adb_error,
                                         handle_unknown_host_service, possible_reasons, retry_sleep)
+from module.device.resolution import supported_size
 from module.exception import RequestHumanTakeover
 from module.logger import logger
 
@@ -166,15 +167,15 @@ class Uiautomator2(Connection):
 
     @retry
     def click_uiautomator2(self, x, y):
-        self.u2.click(x, y)
+        self.u2.click(*self.display_point(x, y))
 
     @retry
     def long_click_uiautomator2(self, x, y, duration=(1, 1.2)):
-        self.u2.long_click(x, y, duration=duration)
+        self.u2.long_click(*self.display_point(x, y), duration=duration)
 
     @retry
     def swipe_uiautomator2(self, p1, p2, duration=0.1):
-        self.u2.swipe(*p1, *p2, duration=duration)
+        self.u2.swipe(*self.display_point(*p1), *self.display_point(*p2), duration=duration)
 
     @retry
     def _drag_along(self, path):
@@ -205,6 +206,7 @@ class Uiautomator2(Connection):
         length = len(path)
         for index, data in enumerate(path):
             x, y, second = data
+            x, y = self.display_point(x, y)
             if index == 0:
                 self.u2.touch.down(x, y)
                 logger.info(point2str(x, y) + ' down')
@@ -456,17 +458,18 @@ class Uiautomator2(Connection):
             (width, height)
 
         Raises:
-            RequestHumanTakeover: If resolution is not 1280x720
+            RequestHumanTakeover: Unsupported aspect ratio or too few pixels
         """
         width, height = self.resolution_uiautomator2()
         logger.attr('Screen_size', f'{width}x{height}')
-        if width == 1280 and height == 720:
-            return (width, height)
-        if width == 720 and height == 1280:
-            return (width, height)
+        # scrcpy caps its stream at 1280 even when ADB needs native coordinates.
+        landscape = max(width, height), min(width, height)
+        if supported_size(*landscape):
+            self.display_size = landscape
+            return width, height
 
         logger.critical(f'Resolution not supported: {width}x{height}')
-        logger.critical('Please set emulator resolution to 1280x720')
+        logger.critical('Use a 16:9 emulator resolution of 1280x720 or higher')
         raise RequestHumanTakeover
 
     @retry

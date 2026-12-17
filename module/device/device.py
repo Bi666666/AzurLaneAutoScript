@@ -63,7 +63,6 @@ def show_function_call():
 
 
 class Device(Screenshot, Control, AppControl, Input):
-    _screen_size_checked = False
     detect_record = set()
     click_record = collections.deque(maxlen=15)
     stuck_timer = Timer(60, count=60).start()

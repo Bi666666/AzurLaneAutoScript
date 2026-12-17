@@ -1,8 +1,11 @@
 import os
 import re
 
+import cv2
+
 from module.base.timer import Timer
-from module.base.utils import color_bar_percentage
+from module.base.utils import color_bar_percentage, color_similar, crop, get_color
+from module.device.resolution import REFERENCE_SIZE
 from module.handler.assets import *
 from module.handler.auto_search import AutoSearchHandler
 from module.logger import logger
@@ -13,9 +16,30 @@ FLEET_LOCK.add_state('on', check_button=FLEET_LOCKED)
 FLEET_LOCK.add_state('off', check_button=FLEET_UNLOCKED)
 
 
+def _map_switch_title(main, *titles):
+    for title in titles:
+        if main.appear(title, offset=(20, 20)):
+            return title
+
+    # A downsampled frame softens the small text. Button.match retains the best
+    # position even on a miss. Recheck only that patch, preserving its offset.
+    frame = getattr(main.device, '_last_frame_size', None)
+    if not frame or frame[0] <= REFERENCE_SIZE[0]:
+        return None
+    image = main.device.image
+    for title in titles:
+        if not color_similar(get_color(image, title.button), title.color, threshold=30):
+            continue
+        patch = cv2.GaussianBlur(crop(image, title.button), (5, 5), 1.2)
+        template = cv2.GaussianBlur(title.image, (5, 5), 1.2)
+        if cv2.matchTemplate(patch, template, cv2.TM_CCOEFF_NORMED)[0, 0] > 0.85:
+            return title
+    return None
+
+
 class SwitchClearMode(Switch):
     def get(self, main):
-        title = main.appear(CLEAR_MODE_TITLE, offset=(20, 20))
+        title = _map_switch_title(main, CLEAR_MODE_TITLE)
         if not title:
             return 'unknown'
         # find check area to the right of title
@@ -36,14 +60,8 @@ CLEAR_MODE.add_state('off', check_button=CLEAR_MODE_TITLE, click_button=CLEAR_MO
 
 class SwitchAutoSearch(Switch):
     def get(self, main):
-        title = None
-        # JP main stages (normal and hard) and some event stages use LevelStageInfoView.
-        if main.appear(AUTO_SEARCH_TITLE, offset=(20, 20)):
-            title = AUTO_SEARCH_TITLE
-        if not title:
-            # Grouped JP event stages (e.g. A1/C1) use LevelInfoSPUI.
-            if main.appear(AUTO_SEARCH_TITLE2, offset=(20, 20)):
-                title = AUTO_SEARCH_TITLE2
+        # Grouped JP event stages can use a different title.
+        title = _map_switch_title(main, AUTO_SEARCH_TITLE, AUTO_SEARCH_TITLE2)
         if not title:
             return 'unknown'
         # find check area to the right of title

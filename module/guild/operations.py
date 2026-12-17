@@ -2,6 +2,7 @@ from module.base.button import ButtonGrid
 from module.base.timer import Timer
 from module.base.utils import *
 from module.config.utils import get_server_monthday
+from module.device.resolution import REFERENCE_SIZE
 from module.exception import GameBugError
 from module.guild.assets import *
 from module.guild.base import GuildBase
@@ -364,8 +365,12 @@ class GuildOperations(GuildBase):
             else:
                 self.device.screenshot()
 
-            if self.appear(GUILD_DISPATCH_FLEET_UNFILLED, offset=(20, 20), interval=3):
-                # Don't use offset here, because GUILD_DISPATCH_FLEET_UNFILLED only has a difference in colors
+            # The two buttons share the same text. Downsampling can blur the disabled
+            # button's blue background, so check luminance and mean color on a miss.
+            frame = getattr(self.device, '_last_frame_size', None)
+            if self.appear(GUILD_DISPATCH_FLEET_UNFILLED, offset=(20, 20), interval=3) or (
+                    frame and frame[0] > REFERENCE_SIZE[0]
+                    and self.match_template_color(GUILD_DISPATCH_FLEET_UNFILLED, interval=3)):
                 # Use long interval because the game needs a few seconds to choose the ships
                 self.device.click(GUILD_DISPATCH_RECOMMEND)
                 continue
