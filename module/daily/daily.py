@@ -5,6 +5,7 @@ from module.base.utils import get_color
 from module.combat.assets import BATTLE_PREPARATION
 from module.combat.combat import Combat
 from module.daily.assets import *
+from module.device.resolution import REFERENCE_SIZE
 from module.logger import logger
 from module.ocr.ocr import Digit
 from module.ui.assets import BACK_ARROW, DAILY_CHECK
@@ -205,6 +206,15 @@ class Daily(Combat):
         self.device.sleep((1, 1.2))
         return True
 
+    def _daily_skip_visible(self, interval=0):
+        if self.appear(DAILY_SKIP, offset=(20, 20), interval=interval):
+            return True
+        # Downsampling can soften the blue quick-battle label. Keep the same
+        # search area and cooldown, and require both luminance and mean color.
+        frame = getattr(self.device, '_last_frame_size', None)
+        return bool(frame and frame[0] > REFERENCE_SIZE[0]
+                    and self.match_template_color(DAILY_SKIP, offset=(20, 20), interval=interval))
+
     def daily_enter(self, button, skip_first_screenshot=True):
         """
         Args:
@@ -232,7 +242,8 @@ class Daily(Combat):
                 reward_received = True
                 continue
             if self.config.Daily_UseDailySkip:
-                if self.appear_then_click(DAILY_SKIP, offset=(20, 20), interval=5):
+                if self._daily_skip_visible(interval=5):
+                    self.device.click(DAILY_SKIP)
                     continue
             else:
                 if self.appear_then_click(DAILY_NORMAL_RUN, offset=(20, 20), interval=5):
@@ -245,7 +256,7 @@ class Daily(Combat):
                 continue
 
             # End
-            if self.appear(DAILY_SKIP, offset=(20, 20)):
+            if self._daily_skip_visible():
                 if reward_received:
                     return False
                 if self.info_bar_count():
