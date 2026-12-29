@@ -1,6 +1,8 @@
 # MuMu 高分辨率适配说明
 
-本修改基于 [AzurLaneAutoScript](https://github.com/LmeSzinc/AzurLaneAutoScript/commit/ee8ef035e6f80f56156625d172dfc7960f5f5c72)，修改日期为 2026 年 12 月 14 日至 17 日。修改后的 ALAS 代码按 [GNU GPL v3](../LICENSE) 提供，不附带任何担保。保留上游作者的署名和各组件原有许可。此版本由社区独立修改，与游戏、模拟器厂商及 ALAS 上游无隶属关系。
+本修改最初基于 [AzurLaneAutoScript](https://github.com/LmeSzinc/AzurLaneAutoScript/commit/ee8ef035e6f80f56156625d172dfc7960f5f5c72)，修改日期为 2026 年 12 月 14 日至 17 日。修改后的 ALAS 代码按 [GNU GPL v3](../LICENSE) 提供，不附带任何担保。保留上游作者的署名和各组件原有许可。此版本由社区独立修改，与游戏、模拟器厂商及 ALAS 上游无隶属关系。
+
+2026 年 12 月 29 日同步上游 [c2905a5](https://github.com/LmeSzinc/AzurLaneAutoScript/commit/c2905a574e1be21d385e7d92aed2fc98d7dbb3b2) 的 45 个提交。设备与派遣测试 158 项通过。相同环境下运行 tests 目录，原版 1119 项通过，适配版 1153 项通过。两版均有 27 项跳过、141 项失败，失败用例名和异常类型一致。
 
 ## 适用范围
 
