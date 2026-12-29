@@ -1,4 +1,5 @@
 from module.campaign.campaign_base import CampaignBase
+from module.device.resolution import REFERENCE_SIZE
 from module.map.map_base import CampaignMap
 from module.map.map_grids import SelectedGrids, RoadGrids
 from module.logger import logger
@@ -70,6 +71,14 @@ class Config(ConfigBase):
 class Campaign(CampaignBase):
     MAP = MAP
     ENEMY_FILTER = '1L > 1M > 1E > 1C > 2L > 2M > 2E > 2C > 3L > 3M > 3E > 3C'
+
+    def map_init(self, map_):
+        # The top border of this map is lighter after area downsampling.
+        # Retain the event's line vote threshold and grid alignment check.
+        frame = getattr(self.device, '_last_frame_size', None)
+        if frame and frame[0] > REFERENCE_SIZE[0]:
+            self.config.HOMO_EDGE_COLOR_RANGE = (0, 33)
+        return super().map_init(map_)
 
     def battle_0(self):
         if self.clear_siren():
