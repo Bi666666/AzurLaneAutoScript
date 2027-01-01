@@ -7,7 +7,8 @@ from module.shop.shop_voucher import VoucherShop
 
 class OpsiVoucher(OSMap):
     def _os_voucher_enter(self):
-        self.os_map_goto_globe(unpin=False)
+        # The exchange button is independent of the pinned zone's label.
+        self.os_map_goto_globe(unpin=None)
         self.ui_click(click_button=EXCHANGE_ENTER, check_button=EXCHANGE_CHECK,
                       offset=(200, 20), retry_wait=3, skip_first_screenshot=True)
 

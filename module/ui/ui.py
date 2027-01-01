@@ -2,6 +2,7 @@ from module.base.button import Button
 from module.base.decorator import run_once
 from module.base.timer import Timer
 from module.combat.assets import GET_ITEMS_1, GET_ITEMS_2, GET_SHIP
+from module.device.resolution import REFERENCE_SIZE
 from module.exception import (GameNotRunningError, GamePageUnknownError,
                               RequestHumanTakeover, ScriptError)
 from module.exercise.assets import EXERCISE_PREPARATION
@@ -509,6 +510,16 @@ class UI(InfoHandler):
                 "Possible reason #2: Your fleets haven't satisfied the level restrictions in operation siren")
             raise RequestHumanTakeover
         if self.appear_then_click(RESET_TICKET_POPUP, offset=(30, 30), interval=3):
+            return True
+        # Downsampling softens the CN reset text. Require the red close button
+        # as well, and don't transfer the text's offset to the fixed button.
+        frame = getattr(self.device, '_last_frame_size', None)
+        if (frame and frame[0] > REFERENCE_SIZE[0] and self.config.SERVER == 'cn'
+                and self.image_color_count((871, 178, 918, 209), color=(204, 87, 79), threshold=35, count=600)
+                and self.match_template_color(RESET_TICKET_POPUP, offset=(15, 15), interval=3,
+                                              similarity=0.79, threshold=20)):
+            RESET_TICKET_POPUP.clear_offset()
+            self.device.click(RESET_TICKET_POPUP)
             return True
         if self.appear_then_click(RESET_FLEET_PREPARATION, offset=(30, 30), interval=3):
             self._opsi_reset_fleet_preparation_click += 1

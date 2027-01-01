@@ -282,7 +282,8 @@ class GlobeOperation(ActionPointHandler):
     def os_map_goto_globe(self, unpin=True):
         """
         Args:
-            unpin (bool):
+            unpin (bool, None): True clears the pin, False waits for a pinned
+                zone, None returns as soon as the globe is visible.
 
         Pages:
             in: is_in_map
@@ -292,6 +293,8 @@ class GlobeOperation(ActionPointHandler):
         for _ in self.loop():
             # End
             if self.is_in_globe():
+                if unpin is None:
+                    return
                 break
 
             if self.appear_then_click(MAP_GOTO_GLOBE, offset=(200, 5), interval=5):
