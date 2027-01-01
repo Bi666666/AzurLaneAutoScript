@@ -9,6 +9,7 @@ from module.retire.assets import *
 from module.retire.enhancement import Enhancement
 from module.retire.scanner import ShipScanner
 from module.retire.setting import QuickRetireSettingHandler
+from module.ui.assets import BACK_ARROW
 from module.ui.scroll import Scroll
 
 CARD_GRIDS = ButtonGrid(
@@ -73,6 +74,17 @@ class Retirement(Enhancement, QuickRetireSettingHandler):
                 break
         return selected
 
+    def _handle_retirement_reward(self):
+        # The dock can still match behind the reward, even while the last tap
+        # is animating. Throttle clicks without hiding the overlay from callers.
+        if not self.appear(GET_ITEMS_1, offset=(30, 30)):
+            return False
+        if self.get_interval_timer(GET_ITEMS_1, interval=2, renew=True).reached_and_reset():
+            self.device.click(GET_ITEMS_1_RETIREMENT_SAVE)
+            self.interval_reset(SHIP_CONFIRM)
+            self.interval_clear([EQUIP_CONFIRM, EQUIP_CONFIRM_2])
+        return True
+
     def _retirement_confirm(self, skip_first_screenshot=True):
         """
         Pages:
@@ -92,6 +104,10 @@ class Retirement(Enhancement, QuickRetireSettingHandler):
                 skip_first_screenshot = False
             else:
                 self.device.screenshot()
+
+            if self._handle_retirement_reward():
+                timeout.reset()
+                continue
 
             # End
             if timeout.reached():
@@ -145,13 +161,6 @@ class Retirement(Enhancement, QuickRetireSettingHandler):
                 self.interval_clear(GET_ITEMS_1)
                 executed = True
                 continue
-            # Get items
-            if self.appear(GET_ITEMS_1, offset=(30, 30), interval=2):
-                self.device.click(GET_ITEMS_1_RETIREMENT_SAVE)
-                self.interval_reset(SHIP_CONFIRM)
-                # equipment confirms are the next to appear
-                self.interval_clear([EQUIP_CONFIRM, EQUIP_CONFIRM_2])
-                continue
 
     def retirement_appear(self):
         return self.appear(RETIRE_APPEAR_1, offset=30) \
@@ -159,11 +168,16 @@ class Retirement(Enhancement, QuickRetireSettingHandler):
                and self.appear(RETIRE_APPEAR_3, offset=30)
 
     def _retirement_quit(self):
-        def check_func():
-            return not self.appear(IN_RETIREMENT_CHECK, offset=(20, 20)) \
-                   and not self.appear(DOCK_CHECK, offset=(20, 20))
-
-        self.ui_back(check_button=check_func, skip_first_screenshot=True)
+        back_timer = Timer(10, count=20)
+        for _ in self.loop():
+            # Disassembly rewards may arrive after the dock first reappears.
+            if self._handle_retirement_reward():
+                continue
+            if not self.appear(IN_RETIREMENT_CHECK, offset=(20, 20)) \
+                    and not self.appear(DOCK_CHECK, offset=(20, 20)):
+                return
+            if back_timer.reached() and self.appear_then_click(BACK_ARROW, offset=(30, 30)):
+                back_timer.reset()
 
     @property
     def _retire_rarity(self):
